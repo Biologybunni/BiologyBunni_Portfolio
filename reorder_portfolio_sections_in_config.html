@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Victoria Andrei — Interactive Portfolio</title>
+  <meta name="description" content="Victoria Andrei — PhD Candidate in Biological Sciences, Science Communicator, and Mentor." />
+
+  <!--
+    ZERO-DEPENDENCY LONGEVITY DESIGN:
+    - Uses system editorial serif & clean sans-serif font stacks (with optional Google Fonts fallback that degrades gracefully offline).
+    - 100% procedural HTML5 Canvas graphics (no external PNG/WebP files or API keys to expire).
+    - All personal details and links are isolated in PORTFOLIO_CONFIG at the top of <script>.
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+      /* Dynamic theme variables updated smoothly by JS */
+      --text-primary: #f4f7f6;
+      --text-secondary: rgba(232, 241, 239, 0.82);
+      --text-shadow: 0 2px 24px rgba(5, 22, 24, 0.72), 0 1px 4px rgba(5, 22, 24, 0.55);
+      --pill-bg: rgba(11, 37, 40, 0.62);
+      --pill-border: rgba(255, 255, 255, 0.24);
+      --pill-text: #f6faf9;
+      --pill-hover-bg: rgba(22, 64, 68, 0.88);
+      --modal-bg: rgba(10, 31, 34, 0.86);
+      --modal-border: rgba(255, 255, 255, 0.16);
+      --accent: #f2a7b8;
+    }
+
+    body.theme-day {
+      --text-primary: #143330;
+      --text-secondary: rgba(26, 62, 58, 0.84);
+      --text-shadow: 0 2px 18px rgba(235, 247, 242, 0.88), 0 1px 3px rgba(255, 255, 255, 0.7);
+      --pill-bg: rgba(244, 251, 248, 0.72);
+      --pill-border: rgba(20, 51, 48, 0.18);
+      --pill-text: #143330;
+      --pill-hover-bg: rgba(255, 255, 255, 0.94);
+      --modal-bg: rgba(246, 252, 249, 0.92);
+      --modal-border: rgba(20, 51, 48, 0.14);
+      --accent: #c95f78;
+    }
+
+    body.theme-rosequartz {
+      --text-primary: #3d1d28;
+      --text-secondary: rgba(74, 35, 49, 0.85);
+      --text-shadow: 0 2px 20px rgba(255, 236, 241, 0.9), 0 1px 3px rgba(255, 255, 255, 0.75);
+      --pill-bg: rgba(255, 242, 246, 0.74);
+      --pill-border: rgba(156, 74, 102, 0.25);
+      --pill-text: #3d1d28;
+      --pill-hover-bg: rgba(255, 250, 252, 0.95);
+      --modal-bg: rgba(255, 244, 248, 0.93);
+      --modal-border: rgba(156, 74, 102, 0.2);
+      --accent: #b84b6b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      background-color: #082326;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Fullscreen Interactive Pond Canvas */
+    #pondCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    /* Floating Koi Pill Labels Layer (Koi swim underneath text, pills float right beside assigned koi) */
+    #koiLabelsLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .koi-pill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: 9999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--pill-text);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      text-decoration: none;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+      white-space: nowrap;
+      will-change: transform;
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.35s ease;
+    }
+
+    .koi-pill:hover,
+    .koi-pill:focus-visible {
+      background: var(--pill-hover-bg);
+      border-color: var(--accent);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.24), 0 0 0 2px rgba(242, 167, 184, 0.28);
+      outline: none;
+    }
+
+    .koi-pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    /* Center Hero Overlay — Clicks pass straight through to the water below */
+    .hero-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1.5rem;
+      pointer-events: none;
+      transition: color 0.6s ease;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(2.5rem, 6.5vw, 5.25rem);
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      text-shadow: var(--text-shadow);
+      margin-bottom: 0.75rem;
+      transition: color 0.6s ease, text-shadow 0.6s ease;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--accent);
+      transition: color 0.6s ease;
+    }
+
+    .hero-subtitle {
+      font-family: var(--font-sans);
+      font-weight: 400;
+      font-size: clamp(0.92rem, 1.8vw, 1.15rem);
+      line-height: 1.5;
+      max-width: 36rem;
+      color: var(--text-secondary);
+      text-shadow: var(--text-shadow);
+      transition: color 0.6s ease, text-shadow 0.6s ease;
+    }
+
+    /* Subtle Top-Left Controls (Theme & Motion Accessibility) */
+    .top-controls {
+      position: fixed;
+      top: 1.15rem;
+      left: 1.15rem;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.8rem;
+      border-radius: 9999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--pill-text);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      transition: all 0.25s ease;
+    }
+
+    .icon-btn:hover,
+    .icon-btn:focus-visible {
+      background: var(--pill-hover-bg);
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    /* Bottom Quick-Access Dock (Ensures mobile & keyboard accessibility alongside swimming pills) */
+    .bottom-dock {
+      position: fixed;
+      bottom: 1.15rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.45rem;
+      max-width: calc(100vw - 1.5rem);
+      padding: 0.4rem 0.55rem;
+      border-radius: 9999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+      transition: background-color 0.5s ease, border-color 0.5s ease;
+    }
+
+    .dock-link {
+      padding: 0.38rem 0.78rem;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: var(--pill-text);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .dock-link:hover,
+    .dock-link:focus-visible {
+      background: var(--pill-hover-bg);
+      color: var(--accent);
+      outline: none;
+    }
+
+    /* Subtle Hint Whisper */
+    .pond-whisper {
+      position: fixed;
+      bottom: 4.1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      font-size: 0.73rem;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+      text-shadow: var(--text-shadow);
+      opacity: 0.78;
+      pointer-events: none;
+      text-align: center;
+      width: max-content;
+      max-width: 90vw;
+      transition: opacity 0.6s ease, color 0.6s ease;
+    }
+
+    /* Toast Notification for Easter Eggs */
+    .toast {
+      position: fixed;
+      top: 1.25rem;
+      left: 50%;
+      transform: translate(-50%, -140%);
+      z-index: 20;
+      padding: 0.6rem 1.2rem;
+      border-radius: 9999px;
+      background: var(--modal-bg);
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 500;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+
+    .toast.visible {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    /* Glassmorphic Portfolio Detail Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(4, 15, 17, 0.52);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 32rem;
+      border-radius: 1.5rem;
+      background: var(--modal-bg);
+      border: 1px solid var(--modal-border);
+      color: var(--text-primary);
+      padding: 1.75rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transform: translateY(14px) scale(0.98);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 0.3rem;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 1.85rem;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+
+    .modal-close {
+      width: 2.1rem;
+      height: 2.1rem;
+      border-radius: 9999px;
+      border: 1px solid var(--pill-border);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background: var(--pill-hover-bg);
+    }
+
+    .modal-body {
+      font-size: 0.93rem;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      margin-bottom: 1.4rem;
+    }
+
+    .modal-body p + p {
+      margin-top: 0.75rem;
+    }
+
+    .modal-highlights {
+      list-style: none;
+      margin-top: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .modal-highlights li {
+      position: relative;
+      padding-left: 1.15rem;
+      font-size: 0.86rem;
+    }
+
+    .modal-highlights li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      justify-content: flex-end;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.62rem 1.25rem;
+      border-radius: 9999px;
+      background: var(--accent);
+      color: #141214;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 640px) {
+      .bottom-dock {
+        border-radius: 1.15rem;
+        padding: 0.35rem 0.45rem;
+        gap: 0.25rem;
+      }
+      .dock-link {
+        font-size: 0.72rem;
+        padding: 0.34rem 0.62rem;
+      }
+      .pond-whisper {
+        bottom: 4.8rem;
+        font-size: 0.68rem;
+      }
+      .koi-pill {
+        font-size: 0.72rem;
+        padding: 0.35rem 0.72rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Interactive Water & Koi Canvas -->
+  <canvas id="pondCanvas" aria-label="Interactive animated koi pond"></canvas>
+
+  <!-- Floating Pill Badges Attached to Specific Koi -->
+  <div id="koiLabelsLayer" aria-hidden="false"></div>
+
+  <!-- Center Editorial Typography (Pointer-events pass through to water) -->
+  <main class="hero-overlay">
+    <h1 class="hero-title" id="heroTitle">hi, I'm <em>Victoria Andrei</em></h1>
+    <p class="hero-subtitle" id="heroSubtitle">PhD Candidate in Biological Sciences • Science Communication &amp; Mentorship</p>
+  </main>
+
+  <!-- Subtle Accessibility & Theme Controls -->
+  <nav class="top-controls" aria-label="Pond atmosphere controls">
+    <button type="button" class="icon-btn" id="themeToggleBtn" title="Toggle Day / Night (or tap the moon in the pond)">
+      <span id="themeIcon">🌙</span>
+      <span id="themeLabel">Night</span>
+    </button>
+    <button type="button" class="icon-btn" id="motionToggleBtn" title="Toggle calm / reduced motion">
+      <span id="motionIcon">〰️</span>
+      <span id="motionLabel">Flow</span>
+    </button>
+  </nav>
+
+  <!-- Subtle Hint -->
+  <div class="pond-whisper" id="pondWhisper">tap the water to ripple • tap the moon for day/night • follow a koi</div>
+
+  <!-- Bottom Quick-Access Portfolio Bar -->
+  <nav class="bottom-dock" id="bottomDock" aria-label="Portfolio sections"></nav>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Portfolio Detail Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag" id="modalTag">Portfolio</span>
+          <h2 class="modal-title" id="modalTitle">Section Title</h2>
+        </div>
+        <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. EASY-TO-EDIT PORTFOLIO CONFIGURATION
+     * Update your name, subtitle, links, and modal descriptions right here!
+     * You do NOT need to touch any of the pond or koi animation code below.
+     * ============================================================================
+     */
+    const PORTFOLIO_CONFIG = {
+      greetingPrefix: "Hi, I'm ",
+      name: "Victoria Andrei",
+      subtitle: "PhD Candidate in Biological Sciences • Science Communication & Mentorship",
+
+      // Each item attaches to one of the swimming koi AND appears in the bottom dock.
+      // Set `directUrl` to true if you want clicking the koi pill to open a URL immediately
+      // instead of opening the detail preview card first.
+      links: [
+        {
+          id: "about",
+          label: "About Me",
+          koiIndex: 2, // Attached to the Showa koi
+          tag: "Background & Interests",
+          title: "About Victoria Andrei",
+          description:
+            "1st-year PhD candidate in the Biological Sciences with a passion for translational cancer research, mentoring emerging scientists, and making biology education accessible.",
+          highlights: [
+            "Graduate researcher based in St. Catharines, Ontario",
+            "What excites me: collaborative science, mentorship, and public engagement",
+            "Outside the lab: reading fantasy novels, petting cute cats, and collecting pink items"
+          ],
+          primaryAction: {
+            text: "Get in Touch",
+            url: "https://linktr.ee/biologybunni" // Replace with your preferred contact or LinkedIn link
+          },
+          directUrl: false
+        },
+        {
+          id: "research",
+          label: "PhD Research",
+          koiIndex: 0, // Attached to the Kohaku (white & crimson) koi
+          tag: "Biological Sciences • Brock University",
+          title: "Notch–PIN1 Signalling in Breast Cancer",
+          description:
+            "Investigating how Notch signalling and the peptidyl-prolyl isomerase PIN1 cooperate to drive breast cancer progression, cellular plasticity, and therapeutic resistance.",
+          highlights: [
+            "Doctoral research in the Department of Biological Sciences at Brock University",
+            "Investigating molecular crosstalk, post-translational protein regulation, and identifying actionable vulnerabilities in breast cancer",
+            "Testing and validating novel natural compounds for therapeutic potential for breast cancer in-vitro"
+          ],
+          primaryAction: {
+            text: "View ORCiD",
+            url: "https://orcid.org/0009-0005-7321-0716" // Replace with your exact Google Scholar or lab profile URL
+          },
+          directUrl: false
+        },
+        {
+          id: "methods",
+          label: "Methods & Skills",
+          koiIndex: 6, // Attached to the Sakura Pink butterfly koi
+          tag: "Laboratory & Technical Toolkit",
+          title: "Molecular Genetics & Cellular Biology",
+          description:
+            "Hands-on experience across mammalian cell culture, molecular cloning, pre-clinical drug screening, and fluorescence microscopy.",
+          highlights: [
+            "Mammalian cell culture, therapeutic dosing, and functional assays (proliferation, migration, viability)",
+            "Protein and gene expression analysis (immunocytochemistry, qPCR, FRET, fluorescence RNA in-situ hybridization)",
+            "High-resolution fluorescence microscopy and quantitative data analysis (Python, R, ImageJ, GraphPad)"
+          ],
+          primaryAction: {
+            text: "View LinkedIn",
+            url: "https://www.linkedin.com/in/victoriaandrei/" // Replace with your LinkedIn profile URL
+          },
+          directUrl: false
+        },
+        {
+          id: "cv-publications",
+          label: "Curriculum Vitae",
+          koiIndex: 7, // Attached to the Sky Blue Asagi koi
+          tag: "Academic Record",
+          title: "CV, Publications & Presentations",
+          description:
+            "Full academic record of education, research experience, awards, conference presentations, and publications",
+          highlights: [
+            "Active mentor with the international WiSTEM mentorship program",
+            "Built and managed the back-end website and mentor tracking system for the FMS Mentorship Program at Brock University",
+            "Full Curriculum Vitae (PDF)"
+          ],
+          primaryAction: {
+            text: "Open CV",
+            url: "https://orcid.org" // Replace with your ORCID or hosted CV PDF link
+          },
+          directUrl: false
+        }
+      ]
+    };
+
+    /**
+     * ============================================================================
+     * 2. PROCEDURAL KOI POND ENGINE (Zero external images, 100% self-contained)
+     * ============================================================================
+     */
+    (function () {
+      const canvas = document.getElementById("pondCanvas");
+      const ctx = canvas.getContext("2d");
+      const labelsLayer = document.getElementById("koiLabelsLayer");
+      const bottomDock = document.getElementById("bottomDock");
+      const toastEl = document.getElementById("toast");
+
+      // Populate Hero Text from Config
+      document.getElementById("heroTitle").innerHTML =
+        `${PORTFOLIO_CONFIG.greetingPrefix}<em>${PORTFOLIO_CONFIG.name}</em>`;
+      document.getElementById("heroSubtitle").textContent = PORTFOLIO_CONFIG.subtitle;
+
+      // State Management
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let reducedMotion = prefersReducedMotion;
+
+      // Modes: 'night' | 'day' | 'rosequartz'
+      let currentMode = "night";
+      let lotusTapCount = 0;
+      let lastLotusTapTime = 0;
+
+      // Theme Palettes with smooth interpolation
+      const PALETTES = {
+        night: {
+          waterTop: [7, 36, 40],
+          waterMid: [11, 52, 56],
+          waterDeep: [5, 24, 28],
+          caustic: [110, 215, 205],
+          causticAlpha: 0.055,
+          ripple: [175, 240, 235],
+          pebble: [18, 66, 70],
+          moonGlow: "rgba(232, 246, 255, 0.92)",
+          moonHalo: "rgba(150, 220, 230, 0.18)",
+          padBase: "#1b4d3e",
+          padRim: "#2e735c",
+          padVein: "rgba(130, 205, 175, 0.22)"
+        },
+        day: {
+          waterTop: [194, 228, 215],
+          waterMid: [164, 210, 194],
+          waterDeep: [130, 184, 168],
+          caustic: [255, 255, 245],
+          causticAlpha: 0.16,
+          ripple: [255, 255, 255],
+          pebble: [116, 168, 152],
+          moonGlow: "rgba(255, 252, 232, 0.55)",
+          moonHalo: "rgba(255, 248, 210, 0.24)",
+          padBase: "#4d8c6a",
+          padRim: "#6fb38d",
+          padVein: "rgba(225, 248, 232, 0.35)"
+        },
+        rosequartz: {
+          waterTop: [244, 210, 221],
+          waterMid: [232, 186, 202],
+          waterDeep: [212, 156, 177],
+          caustic: [255, 242, 246],
+          causticAlpha: 0.2,
+          ripple: [255, 248, 250],
+          pebble: [196, 138, 160],
+          moonGlow: "rgba(255, 238, 245, 0.85)",
+          moonHalo: "rgba(255, 195, 218, 0.32)",
+          padBase: "#8c6b78",
+          padRim: "#b38b9b",
+          padVein: "rgba(255, 230, 240, 0.38)"
+        }
+      };
+
+      // Active interpolated RGB values
+      const activeColors = {
+        waterTop: [...PALETTES.night.waterTop],
+        waterMid: [...PALETTES.night.waterMid],
+        waterDeep: [...PALETTES.night.waterDeep],
+        caustic: [...PALETTES.night.caustic],
+        causticAlpha: PALETTES.night.causticAlpha,
+        ripple: [...PALETTES.night.ripple],
+        pebble: [...PALETTES.night.pebble]
+      };
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function lerpArr(curr, target, t) {
+        for (let i = 0; i < 3; i++) {
+          curr[i] = lerp(curr[i], target[i], t);
+        }
+      }
+
+      function rgb(arr, alpha = 1) {
+        return `rgba(${Math.round(arr[0])}, ${Math.round(arr[1])}, ${Math.round(arr[2])}, ${alpha})`;
+      }
+
+      // Pointer & Interaction State
+      const pointer = {
+        x: width * 0.5,
+        y: height * 0.5,
+        active: false,
+        lastMoveTime: 0
+      };
+
+      const ripples = [];
+      const sparkles = [];
+
+      function addRipple(x, y, maxRadius = 115, strength = 1) {
+        ripples.push({
+          x,
+          y,
+          radius: 6,
+          maxRadius,
+          alpha: 0.55 * strength,
+          speed: (reducedMotion ? 0.9 : 1.75) * (0.85 + Math.random() * 0.3)
+        });
+      }
+
+      // Subtle background pond pebbles (generated procedurally)
+      const pebbles = Array.from({ length: 28 }, () => ({
+        rx: Math.random(),
+        ry: Math.random(),
+        size: 6 + Math.random() * 16,
+        ratio: 0.65 + Math.random() * 0.3,
+        angle: Math.random() * Math.PI,
+        alpha: 0.14 + Math.random() * 0.16
+      }));
+
+      // Moon reflection position (top-right quadrant, responsive)
+      function getMoonPosition() {
+        const margin = Math.min(width, height) * 0.14;
+        return {
+          x: width - Math.max(76, margin),
+          y: Math.max(78, margin * 0.9),
+          r: Math.max(26, Math.min(42, Math.min(width, height) * 0.045))
+        };
+      }
+
+      // 3 Organic Floating Lily Pads
+      const lilyPads = [
+        { rx: 0.16, ry: 0.24, vx: 0.008, vy: 0.005, r: 46, angle: 0.4, notch: 0.32, drops: [{ dx: -12, dy: -8, r: 3 }, { dx: 14, dy: 10, r: 2.2 }] },
+        { rx: 0.82, ry: 0.74, vx: -0.007, vy: -0.006, r: 54, angle: 2.3, notch: 0.35, drops: [{ dx: 10, dy: -14, r: 3.4 }, { dx: -16, dy: 8, r: 2.5 }] },
+        { rx: 0.22, ry: 0.78, vx: 0.006, vy: -0.005, r: 40, angle: 4.1, notch: 0.3, drops: [{ dx: 6, dy: 12, r: 2.6 }] }
+      ];
+
+      // 2 Detailed Pink Lotus Blooms (Tap either 5 times for Rose-Quartz secret!)
+      const lotuses = [
+        { padIndex: 0, offsetAngle: 0.6, offsetDist: 18, r: 22, rot: 0.2, pulse: 0 },
+        { padIndex: 1, offsetAngle: 3.4, offsetDist: 20, r: 25, rot: 1.1, pulse: 0 }
+      ];
+
+      // 4 Loose Floating Pink Petals
+      const loosePetals = Array.from({ length: 4 }, (_, i) => ({
+        rx: 0.25 + i * 0.18,
+        ry: 0.3 + ((i % 2) * 0.35),
+        vx: (Math.random() - 0.5) * 0.14,
+        vy: (Math.random() - 0.5) * 0.14,
+        angle: Math.random() * Math.PI * 2,
+        vAngle: (Math.random() - 0.5) * 0.008,
+        size: 10 + Math.random() * 4
+      }));
+
+      /**
+       * 10 Distinct Procedural Koi Varieties
+       * Each koi has a multi-segment spine so its body bends gracefully as it swims,
+       * plus translucent flowing butterfly pectoral fins and ribbon tail (~40% opacity at tips).
+       */
+      const KOI_VARIETIES = [
+        { name: "Kohaku", base: "#f8f6f2", spots: ["#d93829", "#e04836"], finTint: "rgba(255, 245, 242, 0.42)", size: 1.08 },
+        { name: "Sanke", base: "#f7f5f0", spots: ["#d93b2b", "#22252a"], finTint: "rgba(250, 248, 245, 0.4)", size: 0.96 },
+        { name: "Showa", base: "#23262b", spots: ["#e04332", "#f5f3ee"], finTint: "rgba(220, 225, 230, 0.36)", size: 1.02 },
+        { name: "Tancho", base: "#fbfaf7", spots: ["#d62828"], tanchoCrown: true, finTint: "rgba(255, 250, 250, 0.42)", size: 0.95 },
+        { name: "Yamabuki Gold", base: "#f2b84b", spots: ["#ffd97d", "#e09928"], finTint: "rgba(255, 232, 175, 0.42)", size: 1.05 },
+        { name: "Platinum Ogon", base: "#eef3f5", spots: ["#ffffff"], finTint: "rgba(240, 248, 255, 0.45)", size: 0.92 },
+        { name: "Sakura Pink", base: "#f7cad6", spots: ["#e88da6", "#fff2f6"], finTint: "rgba(255, 222, 232, 0.44)", size: 1.06 },
+        { name: "Sky Blue Asagi", base: "#8ec5d6", spots: ["#d9eff5", "#e87a6b"], finTint: "rgba(205, 238, 248, 0.42)", size: 1.0 },
+        { name: "Rose Gold", base: "#e6a89c", spots: ["#f7d1c8", "#c97b6d"], finTint: "rgba(252, 224, 216, 0.42)", size: 0.9 },
+        { name: "Lavender", base: "#c8bce0", spots: ["#e6dff5", "#9f8ec4"], finTint: "rgba(232, 224, 248, 0.42)", size: 0.94 }
+      ];
+
+      const SPINE_SEGMENTS = 12;
+
+      const kois = KOI_VARIETIES.map((variety, idx) => {
+        const startX = width * (0.15 + Math.random() * 0.7);
+        const startY = height * (0.15 + Math.random() * 0.7);
+        const angle = Math.random() * Math.PI * 2;
+        const scale = variety.size * (width < 640 ? 1.15 : 1.55);
+        const segLen = 7.4 * scale;
+
+        // Initialize spine points behind head
+        const spine = [];
+        for (let s = 0; s < SPINE_SEGMENTS; s++) {
+          spine.push({
+            x: startX - Math.cos(angle) * s * segLen,
+            y: startY - Math.sin(angle) * s * segLen
+          });
+        }
+
+        // Generate organic markings along spine segments
+        const markings = [];
+        if (variety.tanchoCrown) {
+          markings.push({ seg: 0.6, offset: 0, rx: 4.5, ry: 4.2, color: variety.spots[0] });
+        } else {
+          const spotCount = 2 + (idx % 3);
+          for (let m = 0; m < spotCount; m++) {
+            markings.push({
+              seg: 1.8 + m * 2.5 + Math.random() * 0.8,
+              offset: (Math.random() - 0.5) * 3.5,
+              rx: 5.5 + Math.random() * 4,
+              ry: 3.5 + Math.random() * 2.5,
+              color: variety.spots[m % variety.spots.length]
+            });
+          }
+        }
+
+        return {
+          idx,
+          variety,
+          x: startX,
+          y: startY,
+          angle,
+          targetAngle: angle,
+          baseSpeed: 0.68 + Math.random() * 0.36,
+          scatterBoost: 0,
+          swimPhase: Math.random() * Math.PI * 2,
+          scale,
+          segLen,
+          spine,
+          markings,
+          linkConfig: null,
+          pillEl: null,
+          hoveredPill: false
+        };
+      });
+
+      /**
+       * ============================================================================
+       * 3. BUILD PORTFOLIO PILLS & BOTTOM DOCK FROM CONFIG
+       * ============================================================================
+       */
+      PORTFOLIO_CONFIG.links.forEach((linkItem) => {
+        // Attach pill to target koi
+        const targetKoi = kois[linkItem.koiIndex % kois.length];
+        targetKoi.linkConfig = linkItem;
+
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "koi-pill";
+        pill.setAttribute("aria-label", `Open ${linkItem.label}`);
+        pill.innerHTML = `<span class="koi-pill-dot"></span><span>${linkItem.label}</span>`;
+
+        pill.addEventListener("mouseenter", () => {
+          targetKoi.hoveredPill = true;
+        });
+        pill.addEventListener("mouseleave", () => {
+          targetKoi.hoveredPill = false;
+        });
+        pill.addEventListener("click", (e) => {
+          e.stopPropagation();
+          handlePortfolioItemClick(linkItem);
+        });
+
+        labelsLayer.appendChild(pill);
+        targetKoi.pillEl = pill;
+
+        // Also add to bottom quick-access dock
+        const dockBtn = document.createElement("button");
+        dockBtn.type = "button";
+        dockBtn.className = "dock-link";
+        dockBtn.textContent = linkItem.label;
+        dockBtn.addEventListener("click", () => handlePortfolioItemClick(linkItem));
+        bottomDock.appendChild(dockBtn);
+      });
+
+      // Modal Controls
+      const modalBackdrop = document.getElementById("modalBackdrop");
+      const modalTag = document.getElementById("modalTag");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalBody = document.getElementById("modalBody");
+      const modalActions = document.getElementById("modalActions");
+      const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+      function handlePortfolioItemClick(item) {
+        if (item.directUrl && item.primaryAction?.url) {
+          window.open(item.primaryAction.url, "_blank", "noopener,noreferrer");
+          return;
+        }
+        modalTag.textContent = item.tag || "Portfolio";
+        modalTitle.textContent = item.title;
+
+        let bodyHtml = `<p>${item.description}</p>`;
+        if (item.highlights && item.highlights.length) {
+          bodyHtml += `<ul class="modal-highlights">${item.highlights
+            .map((h) => `<li>${h}</li>`)
+            .join("")}</ul>`;
+        }
+        modalBody.innerHTML = bodyHtml;
+
+        modalActions.innerHTML = "";
+        if (item.primaryAction && item.primaryAction.url) {
+          const a = document.createElement("a");
+          a.href = item.primaryAction.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.className = "btn-primary";
+          a.innerHTML = `<span>${item.primaryAction.text}</span><span>↗</span>`;
+          modalActions.appendChild(a);
+        }
+
+        modalBackdrop.classList.add("open");
+      }
+
+      function closeModal() {
+        modalBackdrop.classList.remove("open");
+      }
+
+      modalCloseBtn.addEventListener("click", closeModal);
+      modalBackdrop.addEventListener("click", (e) => {
+        if (e.target === modalBackdrop) closeModal();
+      });
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modalBackdrop.classList.contains("open")) {
+          closeModal();
+        }
+      });
+
+      /**
+       * ============================================================================
+       * 4. THEME SWITCHING & SECRET EASTER EGGS
+       * ============================================================================
+       */
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+      const themeIcon = document.getElementById("themeIcon");
+      const themeLabel = document.getElementById("themeLabel");
+      const motionToggleBtn = document.getElementById("motionToggleBtn");
+      const motionIcon = document.getElementById("motionIcon");
+      const motionLabel = document.getElementById("motionLabel");
+
+      let toastTimer = null;
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("visible");
+        }, 3200);
+      }
+
+      function setPondMode(mode, announce = true) {
+        currentMode = mode;
+        document.body.classList.remove("theme-day", "theme-rosequartz");
+
+        if (mode === "day") {
+          document.body.classList.add("theme-day");
+          themeIcon.textContent = "☀️";
+          themeLabel.textContent = "Day";
+          if (announce) showToast("Milky Jade Day Mode");
+        } else if (mode === "rosequartz") {
+          document.body.classList.add("theme-rosequartz");
+          themeIcon.textContent = "🌸";
+          themeLabel.textContent = "Rose Quartz";
+          if (announce) showToast("✨ Secret Unlocked: Rose Quartz Pond");
+          // Celebrate with gentle rose sparkles
+          for (let i = 0; i < 24; i++) {
+            sparkles.push({
+              x: width * (0.15 + Math.random() * 0.7),
+              y: height * (0.15 + Math.random() * 0.7),
+              vy: -0.4 - Math.random() * 0.8,
+              r: 1.5 + Math.random() * 2.5,
+              alpha: 0.9
+            });
+          }
+        } else {
+          themeIcon.textContent = "🌙";
+          themeLabel.textContent = "Night";
+          if (announce) showToast("Deep Teal Night Mode");
+        }
+      }
+
+      themeToggleBtn.addEventListener("click", () => {
+        if (currentMode === "night") setPondMode("day");
+        else setPondMode("night");
+      });
+
+      function updateMotionButtonUI() {
+        motionIcon.textContent = reducedMotion ? "⏸️" : "〰️";
+        motionLabel.textContent = reducedMotion ? "Calm" : "Flow";
+      }
+      updateMotionButtonUI();
+
+      motionToggleBtn.addEventListener("click", () => {
+        reducedMotion = !reducedMotion;
+        updateMotionButtonUI();
+        showToast(reducedMotion ? "Calm motion enabled" : "Natural pond flow enabled");
+      });
+
+      /**
+       * ============================================================================
+       * 5. CANVAS INTERACTION (Ripples, Scatter, Moon & Lotus Easter Eggs)
+       * ============================================================================
+       */
+      function getLotusScreenPos(lotus) {
+        const pad = lilyPads[lotus.padIndex];
+        const px = pad.rx * width;
+        const py = pad.ry * height;
+        const ang = pad.angle + lotus.offsetAngle;
+        return {
+          x: px + Math.cos(ang) * lotus.offsetDist,
+          y: py + Math.sin(ang) * lotus.offsetDist,
+          r: lotus.r
+        };
+      }
+
+      function handlePondTap(x, y) {
+        addRipple(x, y, 145, 1.15);
+        addRipple(x, y, 95, 0.75);
+
+        // 1. Check Moon Reflection Tap -> Toggle Night / Day
+        const moon = getMoonPosition();
+        if (Math.hypot(x - moon.x, y - moon.y) <= moon.r * 1.45) {
+          if (currentMode === "night") setPondMode("day");
+          else setPondMode("night");
+          return;
+        }
+
+        // 2. Check Lotus Tap -> 5 taps unlocks Rose Quartz Mode!
+        let tappedLotus = null;
+        for (const lotus of lotuses) {
+          const pos = getLotusScreenPos(lotus);
+          if (Math.hypot(x - pos.x, y - pos.y) <= pos.r * 1.45) {
+            tappedLotus = lotus;
+            break;
+          }
+        }
+
+        if (tappedLotus) {
+          const now = Date.now();
+          if (now - lastLotusTapTime > 4500) {
+            lotusTapCount = 0;
+          }
+          lastLotusTapTime = now;
+          lotusTapCount++;
+          tappedLotus.pulse = 1;
+
+          if (lotusTapCount >= 5) {
+            lotusTapCount = 0;
+            if (currentMode === "rosequartz") {
+              setPondMode("night");
+            } else {
+              setPondMode("rosequartz");
+            }
+          } else {
+            const remaining = 5 - lotusTapCount;
+            showToast(`🌸 Lotus shimmer (${remaining} more tap${remaining === 1 ? "" : "s"}...)`);
+          }
+          return;
+        }
+
+        // 3. Scatter nearby koi gently away from tap point
+        kois.forEach((koi) => {
+          const dx = koi.x - x;
+          const dy = koi.y - y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 240) {
+            const awayAngle = Math.atan2(dy, dx);
+            koi.targetAngle = awayAngle + (Math.random() - 0.5) * 0.45;
+            koi.scatterBoost = Math.max(koi.scatterBoost, (1 - dist / 240) * 1.4);
+          }
+        });
+      }
+
+      canvas.addEventListener("pointermove", (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+        pointer.lastMoveTime = Date.now();
+
+        if (!reducedMotion && Math.random() < 0.14) {
+          addRipple(pointer.x, pointer.y, 65, 0.32);
+        }
+      });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+        pointer.lastMoveTime = Date.now();
+        handlePondTap(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+      });
+
+      /**
+       * ============================================================================
+       * 6. PROCEDURAL RENDERING HELPERS (Water, Caustics, Koi, Lily Pads, Lotuses)
+       * ============================================================================
+       */
+      function normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+      }
+
+      function drawWaterAndCaustics(time) {
+        // Smoothly interpolate background colors
+        const target = PALETTES[currentMode];
+        lerpArr(activeColors.waterTop, target.waterTop, 0.045);
+        lerpArr(activeColors.waterMid, target.waterMid, 0.045);
+        lerpArr(activeColors.waterDeep, target.waterDeep, 0.045);
+        lerpArr(activeColors.caustic, target.caustic, 0.045);
+        lerpArr(activeColors.ripple, target.ripple, 0.045);
+        lerpArr(activeColors.pebble, target.pebble, 0.045);
+        activeColors.causticAlpha = lerp(activeColors.causticAlpha, target.causticAlpha, 0.045);
+
+        // Base water gradient
+        const grad = ctx.createRadialGradient(
+          width * 0.5,
+          height * 0.42,
+          Math.min(width, height) * 0.08,
+          width * 0.5,
+          height * 0.5,
+          Math.max(width, height) * 0.85
+        );
+        grad.addColorStop(0, rgb(activeColors.waterTop));
+        grad.addColorStop(0.55, rgb(activeColors.waterMid));
+        grad.addColorStop(1, rgb(activeColors.waterDeep));
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Soft pond floor pebbles
+        pebbles.forEach((p) => {
+          ctx.save();
+          ctx.translate(p.rx * width, p.ry * height);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = rgb(activeColors.pebble, p.alpha);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size, p.size * p.ratio, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Subtle organic water caustics (overlapping undulating light rings)
+        const t = reducedMotion ? time * 0.00025 : time * 0.00085;
+        ctx.save();
+        ctx.strokeStyle = rgb(activeColors.caustic, activeColors.causticAlpha);
+        ctx.lineWidth = 1.6;
+        const cols = 5;
+        const rows = 4;
+        for (let c = 0; c <= cols; c++) {
+          for (let r = 0; r <= rows; r++) {
+            const cx = (c / cols) * width + Math.sin(t + r * 1.4 + c) * 38;
+            const cy = (r / rows) * height + Math.cos(t * 0.9 + c * 1.3 + r) * 34;
+            const rad = 65 + Math.sin(t * 1.3 + c + r) * 24;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rad * 1.25, rad * 0.85, Math.sin(t * 0.5 + c) * 0.6, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // Moon / Sun Reflection on Water (Tap to toggle Day / Night)
+        const moon = getMoonPosition();
+        const shimmer = reducedMotion ? 1 : 1 + Math.sin(time * 0.0022) * 0.04;
+
+        const halo = ctx.createRadialGradient(moon.x, moon.y, moon.r * 0.2, moon.x, moon.y, moon.r * 3.4 * shimmer);
+        halo.addColorStop(0, target.moonHalo);
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(moon.x, moon.y, moon.r * 3.4 * shimmer, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Moon disc with gentle water ripple distortion lines
+        ctx.save();
+        ctx.fillStyle = target.moonGlow;
+        ctx.beginPath();
+        ctx.arc(moon.x, moon.y, moon.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle crescent shadow in Night mode
+        if (currentMode === "night") {
+          ctx.fillStyle = rgb(activeColors.waterTop, 0.72);
+          ctx.beginPath();
+          ctx.arc(moon.x + moon.r * 0.34, moon.y - moon.r * 0.22, moon.r * 0.84, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawKoi(koi, time) {
+        const s = koi.spine;
+        const sc = koi.scale;
+        const headAngle = koi.angle;
+        const perpHead = headAngle + Math.PI / 2;
+
+        // Smooth sinusoidal swim wave derived directly from swimPhase (avoids multi-segment kink accumulation)
+        const waveAt = (t) => Math.sin(koi.swimPhase - t * 4.4) * t * 0.24;
+
+        // Compute clean centerline points along the koi's true forward heading + smooth S-wave
+        const totalLen = (s.length - 1) * koi.segLen;
+        const centerPts = [];
+        for (let i = 0; i < s.length; i++) {
+          const t = i / (s.length - 1);
+          const distBack = t * totalLen;
+          const lateralWave = Math.sin(koi.swimPhase - t * 4.2) * (2.2 + t * 9.5) * sc;
+          const cx = koi.x - Math.cos(headAngle) * distBack + Math.cos(perpHead) * lateralWave;
+          const cy = koi.y - Math.sin(headAngle) * distBack + Math.sin(perpHead) * lateralWave;
+          centerPts.push({ x: cx, y: cy, t });
+        }
+
+        ctx.save();
+
+        // Soft underwater drop shadow beneath koi
+        ctx.save();
+        ctx.translate(10, 14);
+        ctx.strokeStyle = "rgba(2, 12, 14, 0.22)";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (let i = 0; i < centerPts.length - 1; i++) {
+          const t = centerPts[i].t;
+          const halfW = Math.sin(Math.pow(t, 0.65) * Math.PI) * 9.2 * sc + (1 - t) * 2.8 * sc;
+          ctx.lineWidth = Math.max(2.5, halfW * 1.9);
+          ctx.beginPath();
+          ctx.moveTo(centerPts[i].x, centerPts[i].y);
+          ctx.lineTo(centerPts[i + 1].x, centerPts[i + 1].y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 1. Sheer Flowing Butterfly Pectoral Fins (anchored smoothly near shoulders)
+        const pecIdx = 2;
+        const pecAnchor = centerPts[pecIdx];
+        const pecBaseAngle = headAngle + waveAt(centerPts[pecIdx].t) * 0.5;
+        const pecFlutter = Math.sin(koi.swimPhase * 1.1) * 0.14;
+
+        [-1, 1].forEach((side) => {
+          ctx.save();
+          ctx.translate(pecAnchor.x, pecAnchor.y);
+          ctx.rotate(pecBaseAngle + side * (0.88 + pecFlutter));
+
+          const finGrad = ctx.createLinearGradient(0, 0, 26 * sc, side * 12 * sc);
+          finGrad.addColorStop(0, koi.variety.base);
+          finGrad.addColorStop(0.45, koi.variety.finTint);
+          finGrad.addColorStop(1, "rgba(255, 255, 255, 0.08)");
+
+          ctx.fillStyle = finGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(10 * sc, side * 12 * sc, 23 * sc, side * 15 * sc, 27 * sc, side * 5 * sc);
+          ctx.bezierCurveTo(20 * sc, side * 0.5 * sc, 9 * sc, side * 1.5 * sc, 0, 0);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // 2. Sheer Butterfly Ribbon Tail Fin (smoothly trailing the caudal peduncle)
+        const tailBase = centerPts[centerPts.length - 1];
+        const tailAngle = headAngle + waveAt(1.0) * 1.35;
+
+        ctx.save();
+        ctx.translate(tailBase.x, tailBase.y);
+        ctx.rotate(tailAngle);
+
+        const tailGrad = ctx.createLinearGradient(0, 0, -32 * sc, 0);
+        tailGrad.addColorStop(0, koi.variety.base);
+        tailGrad.addColorStop(0.45, koi.variety.finTint);
+        tailGrad.addColorStop(1, "rgba(255, 255, 255, 0.06)");
+
+        ctx.fillStyle = tailGrad;
+        [-1, 1].forEach((lobe) => {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(
+            -11 * sc,
+            lobe * 10 * sc,
+            -24 * sc,
+            lobe * 14 * sc,
+            -32 * sc,
+            lobe * 5.5 * sc
+          );
+          ctx.quadraticCurveTo(-18 * sc, lobe * 1.5 * sc, 0, 0);
+          ctx.fill();
+        });
+        ctx.restore();
+
+        // 3. Smooth Closed-Curve Koi Body Silhouette (nose -> left bank -> tail -> right bank -> nose)
+        const leftPts = [];
+        const rightPts = [];
+
+        for (let i = 0; i < centerPts.length; i++) {
+          const pt = centerPts[i];
+          const t = pt.t;
+          // Smooth teardrop/fusiform koi profile
+          const halfWidth =
+            (t < 0.24
+              ? 3.2 + Math.sin((t / 0.24) * (Math.PI / 2)) * 6.4
+              : Math.pow(Math.max(0, 1 - (t - 0.24) / 0.76), 0.78) * 9.6 + 1.4) * sc;
+
+          const prev = centerPts[Math.max(0, i - 1)];
+          const next = centerPts[Math.min(centerPts.length - 1, i + 1)];
+          const tangent = Math.atan2(prev.y - next.y, prev.x - next.x);
+          const perp = tangent + Math.PI / 2;
+
+          leftPts.push({
+            x: pt.x + Math.cos(perp) * halfWidth,
+            y: pt.y + Math.sin(perp) * halfWidth
+          });
+          rightPts.push({
+            x: pt.x - Math.cos(perp) * halfWidth,
+            y: pt.y - Math.sin(perp) * halfWidth
+          });
+        }
+
+        const noseX = centerPts[0].x + Math.cos(headAngle) * (5.5 * sc);
+        const noseY = centerPts[0].y + Math.sin(headAngle) * (5.5 * sc);
+        const tailTipX = tailBase.x - Math.cos(tailAngle) * (3.2 * sc);
+        const tailTipY = tailBase.y - Math.sin(tailAngle) * (3.2 * sc);
+
+        ctx.beginPath();
+        ctx.moveTo(noseX, noseY);
+
+        // Smooth quadratic curve along left flank
+        for (let i = 0; i < leftPts.length - 1; i++) {
+          const midX = (leftPts[i].x + leftPts[i + 1].x) * 0.5;
+          const midY = (leftPts[i].y + leftPts[i + 1].y) * 0.5;
+          ctx.quadraticCurveTo(leftPts[i].x, leftPts[i].y, midX, midY);
+        }
+        const lastLeft = leftPts[leftPts.length - 1];
+        ctx.quadraticCurveTo(lastLeft.x, lastLeft.y, tailTipX, tailTipY);
+
+        // Smooth quadratic curve back along right flank
+        const lastRight = rightPts[rightPts.length - 1];
+        ctx.quadraticCurveTo(lastRight.x, lastRight.y, lastRight.x, lastRight.y);
+        for (let i = rightPts.length - 1; i > 0; i--) {
+          const midX = (rightPts[i].x + rightPts[i - 1].x) * 0.5;
+          const midY = (rightPts[i].y + rightPts[i - 1].y) * 0.5;
+          ctx.quadraticCurveTo(rightPts[i].x, rightPts[i].y, midX, midY);
+        }
+        ctx.closePath();
+
+        // Clip inside smooth body to draw organic markings cleanly
+        ctx.save();
+        ctx.fillStyle = koi.variety.base;
+        ctx.fill();
+        ctx.clip();
+
+        koi.markings.forEach((m) => {
+          const segIdx = Math.min(centerPts.length - 2, Math.floor(m.seg));
+          const frac = m.seg - segIdx;
+          const mx = lerp(centerPts[segIdx].x, centerPts[segIdx + 1].x, frac);
+          const my = lerp(centerPts[segIdx].y, centerPts[segIdx + 1].y, frac);
+          const ang = Math.atan2(
+            centerPts[segIdx].y - centerPts[segIdx + 1].y,
+            centerPts[segIdx].x - centerPts[segIdx + 1].x
+          );
+
+          ctx.save();
+          ctx.translate(mx, my);
+          ctx.rotate(ang);
+          ctx.fillStyle = m.color;
+          ctx.beginPath();
+          ctx.ellipse(0, m.offset * sc, m.rx * sc, m.ry * sc, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Subtle dorsal highlight ridge
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+        ctx.lineWidth = 2 * sc;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (let i = 1; i < centerPts.length - 2; i++) {
+          if (i === 1) ctx.moveTo(centerPts[i].x, centerPts[i].y);
+          else ctx.lineTo(centerPts[i].x, centerPts[i].y);
+        }
+        ctx.stroke();
+
+        ctx.restore(); // End body clip
+
+        // 4. Translucent Dorsal Fin Ribbon
+        ctx.strokeStyle = koi.variety.finTint;
+        ctx.lineWidth = 2.4 * sc;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (let i = 3; i <= 7; i++) {
+          const pt = centerPts[i];
+          const prev = centerPts[i - 1];
+          const next = centerPts[i + 1];
+          const perp = Math.atan2(prev.y - next.y, prev.x - next.x) + Math.PI / 2;
+          const finLift = Math.sin(koi.swimPhase - i * 0.45) * 1.8 * sc;
+          const dx = pt.x + Math.cos(perp) * finLift;
+          const dy = pt.y + Math.sin(perp) * finLift;
+          if (i === 3) ctx.moveTo(dx, dy);
+          else ctx.lineTo(dx, dy);
+        }
+        ctx.stroke();
+
+        // 5. Eyes & Delicate Barbels
+        [-1, 1].forEach((side) => {
+          const eyeAng = headAngle + side * 1.12;
+          const ex = centerPts[0].x + Math.cos(eyeAng) * (5.2 * sc);
+          const ey = centerPts[0].y + Math.sin(eyeAng) * (5.2 * sc);
+          ctx.fillStyle = "#16181a";
+          ctx.beginPath();
+          ctx.arc(ex, ey, 1.45 * sc, 0, Math.PI * 2);
+          ctx.fill();
+
+          const barbelBaseX =
+            noseX - Math.cos(headAngle) * (2.0 * sc) + Math.cos(perpHead) * side * (2.2 * sc);
+          const barbelBaseY =
+            noseY - Math.sin(headAngle) * (2.0 * sc) + Math.sin(perpHead) * side * (2.2 * sc);
+          const barbelTipX = barbelBaseX + Math.cos(headAngle + side * 0.65) * (5.2 * sc);
+          const barbelTipY = barbelBaseY + Math.sin(headAngle + side * 0.65) * (5.2 * sc);
+          ctx.strokeStyle = koi.variety.finTint;
+          ctx.lineWidth = Math.max(1, 0.9 * sc);
+          ctx.beginPath();
+          ctx.moveTo(barbelBaseX, barbelBaseY);
+          ctx.quadraticCurveTo(
+            (barbelBaseX + barbelTipX) * 0.5 + Math.cos(perpHead) * side * 1.4 * sc,
+            (barbelBaseY + barbelTipY) * 0.5 + Math.sin(perpHead) * side * 1.4 * sc,
+            barbelTipX,
+            barbelTipY
+          );
+          ctx.stroke();
+        });
+
+        ctx.restore();
+      }
+
+      function drawLilyPadsAndLotuses(time) {
+        const pal = PALETTES[currentMode];
+        const mobileScale = width < 640 ? 0.78 : 1;
+
+        // Draw 3 Lily Pads
+        lilyPads.forEach((pad) => {
+          const px = pad.rx * width;
+          const py = pad.ry * height;
+          const r = pad.r * mobileScale;
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(pad.angle);
+
+          // Soft shadow under pad
+          ctx.fillStyle = "rgba(2, 14, 15, 0.25)";
+          ctx.beginPath();
+          ctx.arc(4, 6, r, pad.notch, Math.PI * 2 - pad.notch);
+          ctx.lineTo(0, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Pad body
+          ctx.fillStyle = pal.padBase;
+          ctx.strokeStyle = pal.padRim;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, pad.notch, Math.PI * 2 - pad.notch);
+          ctx.lineTo(0, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Subtle radial leaf veins
+          ctx.strokeStyle = pal.padVein;
+          ctx.lineWidth = 1;
+          for (let v = 0; v < 7; v++) {
+            const va = pad.notch + 0.35 + (v / 6) * (Math.PI * 2 - pad.notch * 2 - 0.7);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(va) * r * 0.86, Math.sin(va) * r * 0.86);
+            ctx.stroke();
+          }
+
+          // Dew water droplets on the pad
+          pad.drops.forEach((drop) => {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+            ctx.beginPath();
+            ctx.arc(drop.dx * mobileScale, drop.dy * mobileScale, drop.r * mobileScale, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          ctx.restore();
+        });
+
+        // Draw 2 Pink Lotus Blooms
+        lotuses.forEach((lotus) => {
+          const pos = getLotusScreenPos(lotus);
+          if (lotus.pulse > 0) lotus.pulse = Math.max(0, lotus.pulse - 0.04);
+          const r = pos.r * mobileScale * (1 + lotus.pulse * 0.22);
+
+          ctx.save();
+          ctx.translate(pos.x, pos.y);
+          ctx.rotate(lotus.rot + Math.sin(time * 0.0006) * 0.05);
+
+          // Outer pink petals
+          const outerCount = 8;
+          for (let i = 0; i < outerCount; i++) {
+            ctx.save();
+            ctx.rotate((i / outerCount) * Math.PI * 2);
+            ctx.fillStyle = "#f497b2";
+            ctx.beginPath();
+            ctx.ellipse(r * 0.55, 0, r * 0.55, r * 0.26, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Inner soft blush petals
+          const innerCount = 6;
+          for (let i = 0; i < innerCount; i++) {
+            ctx.save();
+            ctx.rotate((i / innerCount) * Math.PI * 2 + 0.35);
+            ctx.fillStyle = "#ffd1df";
+            ctx.beginPath();
+            ctx.ellipse(r * 0.36, 0, r * 0.38, r * 0.19, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Golden stamen center
+          ctx.fillStyle = "#f6d365";
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        });
+
+        // Draw 4 Loose Floating Pink Petals
+        loosePetals.forEach((p) => {
+          ctx.save();
+          ctx.translate(p.rx * width, p.ry * height);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = "rgba(248, 177, 198, 0.85)";
+          ctx.beginPath();
+          ctx.moveTo(-p.size * 0.5, 0);
+          ctx.quadraticCurveTo(0, -p.size * 0.55, p.size * 0.6, 0);
+          ctx.quadraticCurveTo(0, p.size * 0.55, -p.size * 0.5, 0);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function drawRipplesAndVignette() {
+        // Expanding water ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          r.radius += r.speed;
+          r.alpha *= 0.972;
+
+          if (r.radius >= r.maxRadius || r.alpha < 0.015) {
+            ripples.splice(i, 1);
+            continue;
+          }
+
+          ctx.strokeStyle = rgb(activeColors.ripple, r.alpha);
+          ctx.lineWidth = 1.35;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Rose-quartz celebration sparkles
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+          const sp = sparkles[i];
+          sp.y += sp.vy;
+          sp.alpha *= 0.978;
+          if (sp.alpha < 0.02) {
+            sparkles.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = `rgba(255, 245, 250, ${sp.alpha})`;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Soft atmospheric pond edge vignette
+        const vig = ctx.createRadialGradient(
+          width * 0.5,
+          height * 0.5,
+          Math.min(width, height) * 0.32,
+          width * 0.5,
+          height * 0.5,
+          Math.max(width, height) * 0.78
+        );
+        vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+        vig.addColorStop(1, currentMode === "night" ? "rgba(2, 12, 14, 0.42)" : "rgba(18, 42, 38, 0.16)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      /**
+       * ============================================================================
+       * 7. MAIN SIMULATION & ANIMATION LOOP
+       * ============================================================================
+       */
+      function updateSimulation(time) {
+        const motionFactor = reducedMotion ? 0.28 : 1;
+        const cursorRecent = pointer.active && Date.now() - pointer.lastMoveTime < 2800;
+
+        // Drift Lily Pads gently
+        lilyPads.forEach((pad) => {
+          pad.rx += (pad.vx * 0.00018) * motionFactor;
+          pad.ry += (pad.vy * 0.00018) * motionFactor;
+          pad.angle += 0.00035 * motionFactor;
+          if (pad.rx < 0.08 || pad.rx > 0.92) pad.vx *= -1;
+          if (pad.ry < 0.1 || pad.ry > 0.9) pad.vy *= -1;
+        });
+
+        // Drift Loose Petals
+        loosePetals.forEach((p) => {
+          p.rx += (p.vx * 0.0012) * motionFactor;
+          p.ry += (p.vy * 0.0012) * motionFactor;
+          p.angle += p.vAngle * motionFactor;
+          if (p.rx < -0.05) p.rx = 1.05;
+          if (p.rx > 1.05) p.rx = -0.05;
+          if (p.ry < -0.05) p.ry = 1.05;
+          if (p.ry > 1.05) p.ry = -0.05;
+        });
+
+        // Update Koi
+        kois.forEach((koi, idx) => {
+          // Gentle organic wander
+          if (Math.random() < 0.025) {
+            koi.targetAngle += (Math.random() - 0.5) * 0.95;
+          }
+
+          // Subtle personal-space steering so giant koi glide smoothly past one another
+          for (let j = 0; j < kois.length; j++) {
+            if (idx === j) continue;
+            const other = kois[j];
+            const sdx = koi.x - other.x;
+            const sdy = koi.y - other.y;
+            const sdist = Math.hypot(sdx, sdy);
+            const minSep = 58 * koi.scale;
+            if (sdist > 1 && sdist < minSep) {
+              const away = Math.atan2(sdy, sdx);
+              const steerDiff = normalizeAngle(away - koi.targetAngle);
+              koi.targetAngle += steerDiff * 0.032 * motionFactor;
+            }
+          }
+
+          // Gather gently toward cursor when nearby & active
+          if (cursorRecent && koi.scatterBoost < 0.25) {
+            const dx = pointer.x - koi.x;
+            const dy = pointer.y - koi.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 75 && dist < Math.min(width, height) * 0.48) {
+              const desired = Math.atan2(dy, dx);
+              const diff = normalizeAngle(desired - koi.targetAngle);
+              koi.targetAngle += diff * 0.028 * motionFactor;
+            }
+          }
+
+          // Soft boundary turn-back so giant koi stay gracefully inside viewport
+          const pad = Math.min(155, Math.min(width, height) * 0.2);
+          if (koi.x < pad) koi.targetAngle = normalizeAngle(0 + (Math.random() - 0.5) * 0.5);
+          if (koi.x > width - pad) koi.targetAngle = normalizeAngle(Math.PI + (Math.random() - 0.5) * 0.5);
+          if (koi.y < pad) koi.targetAngle = normalizeAngle(Math.PI / 2 + (Math.random() - 0.5) * 0.5);
+          if (koi.y > height - pad) koi.targetAngle = normalizeAngle(-Math.PI / 2 + (Math.random() - 0.5) * 0.5);
+
+          // Turn smoothly
+          const turnDiff = normalizeAngle(koi.targetAngle - koi.angle);
+          koi.angle += turnDiff * (0.038 + koi.scatterBoost * 0.04) * motionFactor;
+
+          // Speed calculation (slows gently when user hovers its portfolio pill)
+          koi.scatterBoost *= 0.94;
+          const hoverSlow = koi.hoveredPill ? 0.28 : 1;
+          const currentSpeed = (koi.baseSpeed + koi.scatterBoost * 2.5) * motionFactor * hoverSlow;
+
+          // Swim wiggle
+          koi.swimPhase += (0.068 + currentSpeed * 0.04) * motionFactor;
+
+          koi.x += Math.cos(koi.angle) * currentSpeed;
+          koi.y += Math.sin(koi.angle) * currentSpeed;
+
+          // Keep spine array synced for pill label anchor
+          koi.spine[0].x = koi.x;
+          koi.spine[0].y = koi.y;
+          for (let i = 1; i < koi.spine.length; i++) {
+            const t = i / (koi.spine.length - 1);
+            const distBack = t * (koi.spine.length - 1) * koi.segLen;
+            const perp = koi.angle + Math.PI / 2;
+            const lateralWave = Math.sin(koi.swimPhase - t * 4.2) * (2.2 + t * 9.5) * koi.scale;
+            koi.spine[i].x = koi.x - Math.cos(koi.angle) * distBack + Math.cos(perp) * lateralWave;
+            koi.spine[i].y = koi.y - Math.sin(koi.angle) * distBack + Math.sin(perp) * lateralWave;
+          }
+
+          // Update position of attached Portfolio Pill Badge
+          if (koi.pillEl) {
+            const anchor = koi.spine[2];
+            const pillW = koi.pillEl.offsetWidth || 110;
+            const pillH = koi.pillEl.offsetHeight || 30;
+            const rawX = anchor.x - pillW * 0.5;
+            const rawY = anchor.y - 22 * koi.scale - pillH * 0.5;
+
+            // Clamp inside viewport so labels never clip off-screen
+            const clampedX = Math.max(12, Math.min(width - pillW - 12, rawX));
+            const clampedY = Math.max(54, Math.min(height - pillH - 64, rawY));
+            koi.pillEl.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0)`;
+          }
+        });
+      }
+
+      function animate(time) {
+        updateSimulation(time);
+
+        drawWaterAndCaustics(time);
+        kois.forEach((koi) => drawKoi(koi, time));
+        drawLilyPadsAndLotuses(time);
+        drawRipplesAndVignette();
+
+        requestAnimationFrame(animate);
+      }
+
+      // Kick off gentle ambient ripples & animation loop
+      addRipple(width * 0.35, height * 0.45, 130, 0.7);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
